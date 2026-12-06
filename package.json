@@ -1,0 +1,22 @@
+{
+  "name": "oh-my-chess",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "bun run build.ts",
+    "typecheck": "bunx tsc --noEmit",
+    "data": "bun scripts/build-puzzles.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "playwright-core": "^1.65.2",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  }
+}

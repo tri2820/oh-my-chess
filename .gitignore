@@ -1,0 +1,51 @@
+# dependencies (bun install)
+node_modules
+
+# output
+out
+dist
+*.tgz
+
+# code coverage
+coverage
+*.lcov
+
+# logs
+logs
+_.log
+report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
+
+# dotenv environment variable files
+.env
+.env.development.local
+.env.test.local
+.env.production.local
+.env.local
+
+# caches
+.eslintcache
+.cache
+*.tsbuildinfo
+
+# IntelliJ based IDEs
+.idea
+
+# Finder (MacOS) folder config
+.DS_Store
+
+# puzzle data: the gz is what the extension ships, the rest is regenerable
+data/raw
+data/puzzles.json
+
+# extension signing key, only used to keep the unpacked ID stable
+.keys
+
+# build outputs
+*.zip
+oh-my-chess.zip
+
+# local test profile
+.profile
+
+# generated from data/puzzles.json.gz by the build
+data/dataset.b64.js

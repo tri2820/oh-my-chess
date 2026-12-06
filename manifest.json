@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Oh My Chess",
+  "version": "0.3.0",
+  "description": "Infinite chess puzzles inside chess.com's own puzzle page.",
+  "content_scripts": [
+    {
+      "matches": ["https://www.chess.com/puzzles*"],
+      "js": ["main.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArvOT0UOWyRbQurGt6ib9Qx82xbprPNceqP+IIjpKUzKAaYkY8dUS664Ln+jinRI+p36ZAoZ0t4n1UBobbr0S86SfL3yBWOOstnTbm1+7ZcUdzSrjnqH8bqGk7eKQjkwHfmAlxRRnFN4UB00bs2BuFk/Py9ULKZzg+1B3rkCJta52KAwfJQoy9FAvp/txW4xAg//5x39YzZKIfgTRddra3Ioregk4B8NLl6THffPwhQ9nPZjFabC2h5Jrt8XBGWoe3XPjgcOayTIlUXwShaZvCqyCYi3X6Y69ybYqUrhFANkgGbdukOa7brXbDCzdbflsuqEAhpj+u/Mp+rLwMgM9qwIDAQAB"
+}

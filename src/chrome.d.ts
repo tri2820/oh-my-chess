@@ -1,13 +1,14 @@
 declare const chrome: {
   runtime: {
     getURL(path: string): string;
+    sendMessage(message: unknown): Promise<any>;
+    onMessage: {
+      addListener(
+        fn: (message: any, sender: any, reply: (response: unknown) => void) => boolean | void,
+      ): void;
+    };
     onInstalled: { addListener(fn: () => void): void };
     onStartup: { addListener(fn: () => void): void };
-  };
-  action: {
-    setBadgeBackgroundColor(details: { color: string }): Promise<void>;
-    setBadgeTextColor(details: { color: string }): Promise<void>;
-    setBadgeText(details: { text: string }): Promise<void>;
   };
   storage: {
     local: {

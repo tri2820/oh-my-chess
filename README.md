@@ -1,34 +1,26 @@
 # Oh My Chess
 
-Infinite chess puzzles on chess.com. Their board, coach, timer and Hint button stay as they
-are. The puzzles come from Lichess's free puzzle database instead of chess.com's.
+Extra puzzles on chess.com. Same page, same board, same coach. The puzzles come from
+Lichess, so the set never runs out and the daily limit never stops you.
 
 ## Install
 
-1. `bun install && bun run build`
-2. Go to `chrome://extensions`, switch on Developer mode, click Load unpacked, pick `dist/`.
-3. Open <https://www.chess.com/puzzles/rated> and reload the page.
+1. Open `chrome://extensions` and turn on Developer mode.
+2. Click **Load unpacked** and pick the `dist` folder inside this one.
+3. Open <https://www.chess.com/puzzles/rated>.
 
-## What you get
+## Use it
 
-- 45,000 real puzzles, stored in the extension, so they work offline and there are always more.
-- Difficulty follows you. You start at 800 and it moves with your results.
-- Solve the puzzle, then press Next Puzzle. Nothing moves on until you do.
-- A move that mates counts, even when the puzzle's own solution is a different mate.
-- The free daily limit is ignored, so it never stops you.
+Solve the puzzle, then press Next Puzzle. You start at a rating of 800 and it follows your
+results. A move that mates counts, even when the puzzle's own answer was a different mate.
 
-## What to expect
+## Before you start
 
-- Free chess.com accounts submit puzzles as unrated. Your rating number on their panel
-  therefore does not change. Your real rating is kept in the browser and is what picks the
-  next puzzle. To start over, run `localStorage.removeItem("omc.state")` in the console.
-- Puzzles that need a pawn promotion are skipped. Their client loses that detail, the board
-  gets stuck, so those 1,647 puzzles are left out.
-- The coach sentence and the hints are stock lines, not written for the puzzle in front of you.
-- The point and theme counters in their panel do not move.
+- Chess.com treats these as practice, so the rating number on their panel does not change.
+- Puzzles that need a pawn promotion are skipped, because their board cannot show them.
+- The coach line and the hints are generic, not written for the puzzle in front of you.
 
-## For developers
+## Build from source
 
-`bun test` checks the conversions, `bun run data` rebuilds the puzzle set from the Lichess
-dump, `bun run build` writes `dist/`. How the client is driven, and why, is in
+`bun install && bun run build` writes `dist/`. Internals are in
 [docs/solutions.md](docs/solutions.md).

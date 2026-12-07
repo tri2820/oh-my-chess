@@ -163,12 +163,59 @@ like the same square pair seen in the move record, so a tick appears to be
 "move + evaluation", but the evaluation itself is not in this sample's ticks,
 which is consistent with the numbers the graph draws being derived on the client.
 
+## What the client actually reads
+
+Their report builder destructures the message, and that destructuring is the
+complete list of fields their UI consumes:
+
+```js
+{ evalGraph, highlights, review, metadata, opening } = gameReview
+l = review.playedMoves.map((move, i) => s$e(move, evalGraph.evalGraphTicks[i]))
+
+gameProps = {
+  annotatedPgn:          metadata.annotatedPgn,
+  CAPS:                  highlights.accuracy,
+  gameSummary:           highlights.gameSummary ?? review.gameSummary,
+  gameSummaryCoachEmotion: highlights.gameSummaryCoachEmotion,
+  reportCard:            highlights.reportCard,
+  startingFen:           review.startingFen,
+  takeaways:             highlights.takeaways,
+  tallies:               highlights.classificationTallies,
+  ...book               (opening.url, ecoCode, tcnMoves, openingName)
+}
+```
+
+Per move, `s$e(move, tick)` reads:
+
+```
+move.playedMove.score              cp, mateIn, depth, pv
+move.playedMove.move               the move as squares
+move.playedMove.moveClassification
+move.playedMove.speech
+move.playedMove.showMovesButtons   variations
+move.playedMove.boardMarkings      contextual arrows
+move.movedColor
+move.isKeyMoment                   falls back to tick.isKeyMoment
+move.explainLine
+move.bestAlternativeMove
+move.skillsEarned
+difference                         computed: bestAlternative.score.cp - played.score.cp
+```
+
+So a move record's fields map to that list, and the tick only matters through
+`isKeyMoment`.
+
+Anything not named there, their code never reads on this path. That covers
+`highlights.1`, `highlights.8`, `review.1`, `2.2.4` and `metadata.1`: they are
+carried in the message but ignored by the client, so they cannot be named from
+the client and they cannot affect what the page draws.
+
 ## What is not understood yet
 
 - `highlights.1`, `highlights.8`, `review.1`: the same 75 b shape in two places,
-  one double and one float that do not look like real numbers. Possibly hashes.
-- `2.2.4 {1: 3, 2: 10}`.
-- `metadata.1 {1: 1, 2: 221, 3: 1}`.
+  one double and one float that do not look like real numbers. Ignored by the
+  client, so only their names are missing, not their effect.
+- `2.2.4 {1: 3, 2: 10}`, `metadata.1 {1: 1, 2: 221, 3: 1}`: also ignored.
 - Move record fields 4, 8, and the meaning of `move.1` vs `move.4`.
 - Enum values 11 and 20 in the tallies.
 - Where `gameSummary` lives. The sentence on screen ("A hard-fought game that

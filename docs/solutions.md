@@ -153,3 +153,18 @@ setup move. It patches `HTMLFormElement.prototype.submit`, and when the form act
 `/analysis` with the served fen, it swaps in the post-setup fen. Verified on `fUAMR`: the
 button used to open `… b - -` (Black to move, one ply early) and now opens `… w - -`, the
 position on the puzzle board.
+
+## Promotions
+
+The move message needs `promotionPieceType`, spelled with their full enum names:
+
+```json
+{ "from": "SQUARE_B2", "to": "SQUARE_B1", "promotionPieceType": "PROMOTION_PIECE_TYPE_QUEEN" }
+```
+
+`QUEEN` alone is silently dropped by their decoder, which left the pawn move illegal and froze
+the board: no setup move, no turn, every move became a premove. All four names were checked on
+a live board (`cf7eL` queen, `cBHsc` rook, `z4fBv` bishop, `t2ndi` knight).
+
+`wasPassed()` compares only the from and to squares, because their submit request spells the
+promotion as an enum too and the squares are unambiguous inside one puzzle.

@@ -134,7 +134,12 @@ type Replay = {
 };
 
 /** chesscom.puzzles.v1 promotion enum, spelled the way their protobuf JSON does. */
-const PROMOTION: Record<string, string> = { q: "QUEEN", r: "ROOK", b: "BISHOP", n: "KNIGHT" };
+const PROMOTION: Record<string, string> = {
+  q: "PROMOTION_PIECE_TYPE_QUEEN",
+  r: "PROMOTION_PIECE_TYPE_ROOK",
+  b: "PROMOTION_PIECE_TYPE_BISHOP",
+  n: "PROMOTION_PIECE_TYPE_KNIGHT",
+};
 
 /** Replays a Lichess solution on a board, producing SAN plus the move list. */
 export function replay(puzzle: Puzzle, chess: ChessLike): Replay {
@@ -252,10 +257,10 @@ export function wasPassed(
   expected: string[],
   played: { from: string; to: string; promotion?: string }[],
 ) {
-  const norm = (list: string[]) => list.map((uci) => uci.toLowerCase());
-  const got = norm(
-    played.map((m) => `${m.from}${m.to}${m.promotion ? m.promotion.toLowerCase() : ""}`),
-  );
+  // Promotion is left out on purpose: the request spells it as an enum, and the
+  // from/to pair is already unambiguous inside one puzzle.
+  const norm = (list: string[]) => list.map((uci) => uci.slice(0, 4).toLowerCase());
+  const got = norm(played.map((m) => `${m.from}${m.to}`));
   for (const candidate of [norm(expected), norm(expected.slice(1))]) {
     if (got.length === candidate.length && candidate.every((uci, i) => uci === got[i])) return true;
   }

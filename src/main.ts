@@ -119,8 +119,6 @@ installLimitPatch();
  * ------------------------------------------------------------------ */
 
 let puzzles: Puzzle[] | null = null;
-/** Puzzles we can serve: no promotions, because their move list drops that flag. */
-let playable: Puzzle[] = [];
 let unpacking: Promise<void> | null = null;
 
 function unpack() {
@@ -131,8 +129,7 @@ function unpack() {
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
     const text = await new Response(stream).text();
     puzzles = (JSON.parse(text) as { puzzles: Puzzle[] }).puzzles;
-    playable = puzzles.filter((p) => !p[2].split(" ").some((uci) => uci.length > 4));
-    log(`${puzzles.length} puzzles loaded, ${playable.length} playable (promotions skipped)`);
+    log(`${puzzles.length} puzzles loaded`);
   })();
   return unpacking;
 }
@@ -146,6 +143,7 @@ const history: ServedInfo[] = [];
 
 /** Debug: force the next served puzzle, optionally patching its payload. */
 let forced: { lichessId: string; patch?: (payload: any) => void } | null = null;
+
 
 (globalThis as Record<string, unknown>).__omc = {
   last: () => history[history.length - 1] ?? null,
@@ -162,19 +160,19 @@ let forced: { lichessId: string; patch?: (payload: any) => void } | null = null;
  * ------------------------------------------------------------------ */
 
 function pick(): Puzzle | null {
-  if (!playable.length) return null;
+  if (!puzzles?.length) return null;
   const seen = new Set(store.seen);
   let window = 150;
   let pool: Puzzle[] = [];
   while (pool.length < 6 && window < 1600) {
-    pool = playable.filter((p) => !seen.has(p[0]) && Math.abs(p[3] - store.rating) <= window);
+    pool = puzzles.filter((p) => !seen.has(p[0]) && Math.abs(p[3] - store.rating) <= window);
     window += 200;
   }
   if (!pool.length) {
     store.seen = [];
-    pool = playable.filter((p) => Math.abs(p[3] - store.rating) <= 400);
+    pool = puzzles.filter((p) => Math.abs(p[3] - store.rating) <= 400);
   }
-  if (!pool.length) pool = playable;
+  if (!pool.length) pool = puzzles;
   return pool[Math.floor(Math.random() * pool.length)] ?? null;
 }
 
@@ -276,6 +274,7 @@ function serveNext() {
     rating: store.rating,
   });
   if (patch) patch(payload);
+
 
   const id = String(payload.userPuzzle.puzzle.legacyPuzzleId);
   served.set(id, { solution: info.solution, rating: puzzle[3], rated: false });

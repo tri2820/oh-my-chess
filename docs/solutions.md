@@ -141,3 +141,15 @@ Limits, on purpose:
   alphabet.
 - Only mates. A different non-mate winning move is still called wrong, exactly like Lichess.
 - The board still shows the move you played; only their internal line is rewritten.
+
+## The Analysis button
+
+Their analysis button builds a form with `action="/analysis?fen=<initialFen>&flip=false"` and
+submits it. `initialFen` is the position before the opponent's first move, so the analysis
+board opens one ply behind the puzzle and shows the wrong side to move.
+
+`main.ts` keeps both fens: the one served (`fen4`) and the same position after the opponent's
+setup move. It patches `HTMLFormElement.prototype.submit`, and when the form action points at
+`/analysis` with the served fen, it swaps in the post-setup fen. Verified on `fUAMR`: the
+button used to open `… b - -` (Black to move, one ply early) and now opens `… w - -`, the
+position on the puzzle board.

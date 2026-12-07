@@ -128,10 +128,13 @@ export function idNumberFor(lichessId: string) {
 
 type Replay = {
   sans: string[];
-  moves: { from: string; to: string }[];
+  moves: { from: string; to: string; promotion?: string }[];
   fen: string;
   userIsWhite: boolean;
 };
+
+/** chesscom.puzzles.v1 promotion enum, spelled the way their protobuf JSON does. */
+const PROMOTION: Record<string, string> = { q: "QUEEN", r: "ROOK", b: "BISHOP", n: "KNIGHT" };
 
 /** Replays a Lichess solution on a board, producing SAN plus the move list. */
 export function replay(puzzle: Puzzle, chess: ChessLike): Replay {
@@ -139,7 +142,7 @@ export function replay(puzzle: Puzzle, chess: ChessLike): Replay {
   const fen = puzzle[1];
   const userIsWhite = !fenTurnIsWhite(fen);
   const sans: string[] = [];
-  const moves: { from: string; to: string }[] = [];
+  const moves: { from: string; to: string; promotion?: string }[] = [];
 
   for (const uci of solution) {
     const mv = chess.move({
@@ -148,7 +151,7 @@ export function replay(puzzle: Puzzle, chess: ChessLike): Replay {
       promotion: uci.length > 4 ? uci[4] : undefined,
     });
     sans.push(mv.san);
-    moves.push({ from: mv.from, to: mv.to });
+    moves.push({ from: mv.from, to: mv.to, promotion: uci.length > 4 ? uci[4] : undefined });
   }
   return { sans, moves, fen, userIsWhite };
 }
@@ -158,11 +161,18 @@ function fenTurnIsWhite(fen: string) {
 }
 
 export function buildPgn(fen: string, sans: string[]) {
+  const fields = fen.split(" ");
+  // The numbering has to start from the side and move number in the FEN, not
+  // from "white plays first": puzzles often start with Black on move 37.
+  const blackToMove = fields[1] === "b";
+  const startMove = Number(fields[5]) || 1;
+  const offset = blackToMove ? 1 : 0;
+
   const parts: string[] = [];
   for (let i = 0; i < sans.length; i++) {
-    const ply = i + 1;
-    const half = Math.ceil(ply / 2);
-    const prefix = ply % 2 === 1 ? `${half}.` : `${half}...`;
+    const ply = i + offset;
+    const moveNumber = startMove + Math.floor(ply / 2);
+    const prefix = ply % 2 === 0 ? `${moveNumber}.` : `${moveNumber}...`;
     const note = i === 0 ? " { blunder }" : i === 1 ? " { greatFind }" : " { best }";
     parts.push(`${prefix} ${sans[i]}${note}`);
   }
@@ -181,7 +191,7 @@ export function buildPgn(fen: string, sans: string[]) {
 export type ClientState = { streak: number; bestStreak: number; rating: number };
 
 type ClientMove = {
-  move: { from: string; to: string };
+  move: { from: string; to: string; promotionPieceType?: string };
   moveClassification: string;
   puzzleHintSpeech?: unknown;
 };
@@ -192,7 +202,11 @@ export function buildNextPuzzle(puzzle: Puzzle, chess: ChessLike, state: ClientS
 
   const moves = r.moves.map((mv, i) => {
     const entry: ClientMove = {
-      move: { from: squareEnum(mv.from), to: squareEnum(mv.to) },
+      move: {
+        from: squareEnum(mv.from),
+        to: squareEnum(mv.to),
+        ...(mv.promotion ? { promotionPieceType: PROMOTION[mv.promotion] } : {}),
+      },
       moveClassification: CLASSIFICATIONS[Math.min(i, 2)]!,
     };
     // Hints hang off the moves the player has to find, i.e. every second move

@@ -67,10 +67,60 @@ function eloDelta(puzzleRating: number, score: number) {
 }
 
 /* ------------------------------------------------------------------ *
+ * their free tier gate
+ *
+ * The page carries window.chesscom.puzzles.reachedLimits, and the puzzle state
+ * machine starts in "reachedLimit" when reachedLimits.rated is true, which is
+ * what bounces /puzzles/rated to the hub. The value is set by an inline script
+ * that runs after this one, so we intercept the property assignment itself.
+ * ------------------------------------------------------------------ */
+
+const LIMIT_KEYS = ["rated", "rush", "learning", "battle", "daily"];
+
+function clearLimits(value: unknown) {
+  if (!value || typeof value !== "object") return value;
+  const limits = value as Record<string, unknown>;
+  for (const key of LIMIT_KEYS) if (key in limits) limits[key] = false;
+  return limits;
+}
+
+function installLimitPatch() {
+  const host = globalThis as unknown as Record<string, unknown>;
+  const existing = (host.chesscom as Record<string, unknown> | undefined) ?? {};
+  let puzzles = existing.puzzles as Record<string, unknown> | undefined;
+
+  Object.defineProperty(existing, "puzzles", {
+    configurable: true,
+    enumerable: true,
+    get: () => puzzles,
+    set: (value: Record<string, unknown>) => {
+      puzzles = value;
+      if (!value || typeof value !== "object") return;
+      let limits = clearLimits(value.reachedLimits);
+      Object.defineProperty(value, "reachedLimits", {
+        configurable: true,
+        enumerable: true,
+        get: () => limits,
+        set: (next) => {
+          limits = clearLimits(next);
+          log("cleared daily limits", JSON.stringify(limits));
+        },
+      });
+    },
+  });
+
+  host.chesscom = existing;
+}
+
+installLimitPatch();
+
+/* ------------------------------------------------------------------ *
  * the dataset, unpacked on first use so page load stays fast
  * ------------------------------------------------------------------ */
 
 let puzzles: Puzzle[] | null = null;
+/** Puzzles we can serve: no promotions, because their move list drops that flag. */
+let playable: Puzzle[] = [];
 let unpacking: Promise<void> | null = null;
 
 function unpack() {
@@ -81,7 +131,8 @@ function unpack() {
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
     const text = await new Response(stream).text();
     puzzles = (JSON.parse(text) as { puzzles: Puzzle[] }).puzzles;
-    log(`${puzzles.length} puzzles loaded`);
+    playable = puzzles.filter((p) => !p[2].split(" ").some((uci) => uci.length > 4));
+    log(`${puzzles.length} puzzles loaded, ${playable.length} playable (promotions skipped)`);
   })();
   return unpacking;
 }
@@ -111,19 +162,19 @@ let forced: { lichessId: string; patch?: (payload: any) => void } | null = null;
  * ------------------------------------------------------------------ */
 
 function pick(): Puzzle | null {
-  if (!puzzles?.length) return null;
+  if (!playable.length) return null;
   const seen = new Set(store.seen);
   let window = 150;
   let pool: Puzzle[] = [];
   while (pool.length < 6 && window < 1600) {
-    pool = puzzles.filter((p) => !seen.has(p[0]) && Math.abs(p[3] - store.rating) <= window);
+    pool = playable.filter((p) => !seen.has(p[0]) && Math.abs(p[3] - store.rating) <= window);
     window += 200;
   }
   if (!pool.length) {
     store.seen = [];
-    pool = puzzles.filter((p) => Math.abs(p[3] - store.rating) <= 400);
+    pool = playable.filter((p) => Math.abs(p[3] - store.rating) <= 400);
   }
-  if (!pool.length) pool = puzzles;
+  if (!pool.length) pool = playable;
   return pool[Math.floor(Math.random() * pool.length)] ?? null;
 }
 
@@ -140,6 +191,9 @@ function remember(id: string) {
  */
 type Acceptance = { ply: number; stored: string; alternatives: Set<string> };
 let acceptance: Acceptance | null = null;
+/** fen4 as served, and the same position after the opponent's first move. */
+let servedFen = "";
+let startFen = "";
 let acceptedLogged = "";
 const HOOKED = Symbol.for("omc.acceptance");
 
@@ -212,6 +266,8 @@ function serveNext() {
   if (!puzzle) return null;
 
   remember(puzzle[0]);
+  servedFen = puzzle[1];
+  startFen = positionAfterSetup(puzzle);
   acceptance = planAcceptance(puzzle);
   installAcceptanceHook();
   const { payload, served: info } = buildNextPuzzle(puzzle, new Chess(puzzle[1]) as never, {
@@ -303,6 +359,76 @@ function submitResult(request: Record<string, unknown>) {
     score: passed ? 100 : 0,
     },
   };
+}
+
+/* ------------------------------------------------------------------ *
+ * their Analysis button
+ *
+ * It hands the analysis board `initialFen`, which is the position before the
+ * opponent's first move, so the board opens one ply behind the puzzle you are
+ * looking at. We rewrite the fen in that url to the position the puzzle starts
+ * from, which is what the button means.
+ * ------------------------------------------------------------------ */
+
+function positionAfterSetup(puzzle: Puzzle) {
+  const board = new Chess(puzzle[1]);
+  const first = puzzle[2].split(" ")[0];
+  if (!first) return puzzle[1];
+  try {
+    board.move({ from: first.slice(0, 2), to: first.slice(2, 4), promotion: first[4] });
+  } catch {
+    return puzzle[1];
+  }
+  return board.fen();
+}
+
+function fixAnalysisUrl(url: string) {
+  if (!startFen || !servedFen || !url.includes("/analysis")) return url;
+  try {
+    const parsed = new URL(url, location.href);
+    const fen = parsed.searchParams.get("fen");
+    if (!fen) return url;
+    const key = (f: string) => f.split(" ").slice(0, 2).join(" ");
+    if (key(fen) !== key(servedFen)) return url;
+    parsed.searchParams.set("fen", startFen);
+    log("analysis url moved to the puzzle start");
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+const originalOpen = window.open;
+window.open = function patchedOpen(url?: string | URL, ...rest: unknown[]) {
+  return (originalOpen as (...args: unknown[]) => Window | null).call(
+    window,
+    typeof url === "string" ? fixAnalysisUrl(url) : url,
+    ...rest,
+  );
+} as typeof window.open;
+
+// They open analysis by building a form and posting it, not by opening a url.
+if (typeof HTMLFormElement !== "undefined") {
+  const originalSubmit = HTMLFormElement.prototype.submit;
+  HTMLFormElement.prototype.submit = function patchedSubmit() {
+    try {
+      if (this.action.includes("/analysis")) this.action = fixAnalysisUrl(this.action);
+    } catch {
+      /* leave it alone */
+    }
+    return originalSubmit.call(this);
+  };
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "click",
+    (event) => {
+      const anchor = (event.target as Element | null)?.closest?.("a[href*='/analysis']");
+      if (anchor instanceof HTMLAnchorElement) anchor.href = fixAnalysisUrl(anchor.href);
+    },
+    true,
+  );
 }
 
 /* ------------------------------------------------------------------ *

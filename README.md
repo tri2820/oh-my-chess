@@ -1,86 +1,34 @@
 # Oh My Chess
 
-Infinite puzzles on chess.com's own puzzle page. The board, the coach bubble, the
-timer, the Hint button and the solve animation are all chess.com's. Only the puzzles
-are ours, from the Lichess puzzle dump (CC0).
-
-```
-chess.com puzzle client            src/main.ts (world: MAIN)
-      │                                    │
-      │ POST …/PuzzleService/GetNextRated ─────▶ a Lichess puzzle
-      │ POST …/SubmitRatedSolution  ────────▶ (never: free accounts submit unrated)
-      │ POST …/SubmitUnratedSolution ───────▶ our result (you click Next Puzzle)
-      │ POST …/PunishMove ─────────────────▶ an empty coach line
-```
-
-Nothing else is touched, so their UI cannot disagree with itself: it draws the board
-from `pgn`, validates moves against `moves`, and both come from the same Lichess
-solution. Their own engine confirmed our moves and printed "Solved".
+Infinite chess puzzles on chess.com. Their board, coach, timer and Hint button stay as they
+are. The puzzles come from Lichess's free puzzle database instead of chess.com's.
 
 ## Install
 
 1. `bun install && bun run build`
-2. `chrome://extensions`, Developer mode, "Load unpacked", pick `dist/`.
-3. Open <https://www.chess.com/puzzles/rated> and reload.
-4. Console: `[omc] 45000 puzzles loaded`, then `[omc] puzzle <id> rated <n>` per puzzle.
+2. Go to `chrome://extensions`, switch on Developer mode, click Load unpacked, pick `dist/`.
+3. Open <https://www.chess.com/puzzles/rated> and reload the page.
 
-The dataset is inlined into `main.js` as gzipped base64, so the extension needs no
-extension API, no web accessible resource and no network at runtime. That is why it
-is 2.9 MB.
+## What you get
 
-## What is ours and what is theirs
+- 45,000 real puzzles, stored in the extension, so they work offline and there are always more.
+- Difficulty follows you. You start at 800 and it moves with your results.
+- Solve the puzzle, then press Next Puzzle. Nothing moves on until you do.
+- A move that mates counts, even when the puzzle's own solution is a different mate.
+- The free daily limit is ignored, so it never stops you.
 
-| Ours | Theirs |
-| --- | --- |
-| which puzzle comes next, near your rating | the whole UI |
-| the puzzle rating we track in `localStorage["omc.state"]` | move validation, board, coach, sounds |
-| nothing else: you press their Next Puzzle button | the hints themselves (text is stock) |
+## What to expect
 
-Free chess.com accounts submit **unrated** solutions (`Y$(){return Vt() && !isGuest}`,
-where `Vt()` is membership), so their rating widget does not move. Our own rating
-still adapts difficulty, and it is what `[omc] puzzle ... (you N)` reports. Reset it
-with `localStorage.removeItem("omc.state")`.
+- Free chess.com accounts submit puzzles as unrated. Your rating number on their panel
+  therefore does not change. Your real rating is kept in the browser and is what picks the
+  next puzzle. To start over, run `localStorage.removeItem("omc.state")` in the console.
+- Puzzles that need a pawn promotion are skipped. Their client loses that detail, the board
+  gets stuck, so those 1,647 puzzles are left out.
+- The coach sentence and the hints are stock lines, not written for the puzzle in front of you.
+- The point and theme counters in their panel do not move.
 
-## Layout
+## For developers
 
-```
-src/main.ts        fetch patch, puzzle picker, our Elo, auto advance
-src/convert.ts     Lichess puzzle -> chesscom.puzzles.v1.PuzzleView JSON + SubmitResult
-data/puzzles.json.gz   45k puzzles, built from the Lichess dump
-test/convert.test.ts   pgn and move list must agree, 300 puzzles
-test/intercept.test.ts a fake page drives GetNextRated + SubmitRatedSolution
-```
-
-## Rebuilding the dataset
-
-```
-bun run data     # streams data/raw/puzzles.csv.zst, keeps 45k well liked puzzles
-bun test
-bun run build
-```
-
-Once:
-```
-curl -L https://database.lichess.org/lichess_db_puzzle.csv.zst -o data/raw/puzzles.csv.zst
-```
-
-## Accepted solutions
-
-Their client accepts one move per step. We patch it to also accept any move that mates,
-which is the rule Lichess itself uses: `planAcceptance()` finds those moves with plain move
-generation, and a wrapper around their board's `getTCN` makes their checker see the stored
-code. A different non-mating winning move is still called wrong. Details, evidence and
-limits: [docs/solutions.md](docs/solutions.md).
-
-## When it breaks
-
-Their bundle at `/r2/client-packages/puzzles/<version>/puzzles.js` is the ground truth.
-A HAR of `chess.com/puzzles/rated` shows the payload shape.
-
-| Symptom | Likely cause |
-| --- | --- |
-| `invalid enum value` in the console | they renamed an enum (`SQUARE_A4`, `MOVE_CLASSIFICATION_BEST`, …) |
-| puzzle shows but coach bubble is empty | `puzzleGoalSpeech` shape changed |
-| solved puzzle never advances | expected: press their Next Puzzle button |
-| `[omc] submit … known false` | the request body is no longer readable JSON |
-| real chess.com puzzles appear | the intercept threw; check the `[omc] could not serve a puzzle` line |
+`bun test` checks the conversions, `bun run data` rebuilds the puzzle set from the Lichess
+dump, `bun run build` writes `dist/`. How the client is driven, and why, is in
+[docs/solutions.md](docs/solutions.md).

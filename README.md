@@ -14,12 +14,6 @@ Lichess, so the set never runs out and the daily limit never stops you.
 Solve the puzzle, then press Next Puzzle. You start at a rating of 800 and it follows your
 results. A move that mates counts, even when the puzzle's own answer was a different mate.
 
-## Before you start
-
-- Chess.com treats these as practice, so the rating number on their panel does not change.
-- The coach line and the hints are generic, not written for the puzzle in front of you.
-- Puzzles where a pawn promotes work, including underpromotions.
-
 ## Build from source
 
 `bun install && bun run build` writes `dist/`. Internals are in

@@ -18,7 +18,6 @@ writeFileSync("data/dataset.b64.js", `export default ${JSON.stringify(gz.toStrin
 
 for (const [entry, name] of [
   ["src/main.ts", "main.js"],
-  ["src/reviewflag.ts", "reviewflag.js"],
 ] as const) {
   await Bun.build({
     entrypoints: [entry],

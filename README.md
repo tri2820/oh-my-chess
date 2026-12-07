@@ -11,5 +11,4 @@ Lichess, so the set never runs out and the daily limit never stops you.
 
 ## Build from source
 
-`bun install && bun run build` writes `dist/`. Internals are in
-[docs/solutions.md](docs/solutions.md).
+`bun install && bun run build` writes `dist/`.

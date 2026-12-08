@@ -8,6 +8,30 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const OUT = "dist";
 
+/** The review service URL and token live in .env, never in the source. */
+function env() {
+  const out: Record<string, string> = {};
+  try {
+    for (const line of readFileSync(".env", "utf8").split("\n")) {
+      const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/);
+      if (match) out[match[1]!] = match[2]!.trim();
+    }
+  } catch {}
+  return out;
+}
+
+const vars = env();
+const define = {
+  "process.env.OMC_REVIEW_URL": JSON.stringify(
+    vars.OMC_REVIEW_URL ?? "https://tri2820--omc-review-api.us-east.modal.run/",
+  ),
+  "process.env.OMC_REVIEW_TOKEN": JSON.stringify(vars.OMC_REVIEW_TOKEN ?? ""),
+};
+
+if (!vars.OMC_REVIEW_TOKEN) {
+  console.warn("warning: OMC_REVIEW_TOKEN is not set in .env, reviews will be rejected");
+}
+
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 
@@ -18,6 +42,10 @@ writeFileSync("data/dataset.b64.js", `export default ${JSON.stringify(gz.toStrin
 
 for (const [entry, name] of [
   ["src/main.ts", "main.js"],
+  ["src/background.ts", "background.js"],
+  ["src/reviewgate.ts", "reviewgate.js"],
+  ["src/reviewframe.ts", "reviewframe.js"],
+  ["src/reviewrelay.ts", "reviewrelay.js"],
 ] as const) {
   await Bun.build({
     entrypoints: [entry],
@@ -26,6 +54,7 @@ for (const [entry, name] of [
     target: "browser",
     format: "iife",
     minify: true,
+    define,
   });
 }
 

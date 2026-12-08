@@ -49,3 +49,7 @@ oh-my-chess.zip
 
 # generated from data/puzzles.json.gz by the build
 data/dataset.b64.js
+
+# python bytecode
+__pycache__/
+*.pyc

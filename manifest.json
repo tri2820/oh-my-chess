@@ -1,8 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Oh My Chess",
-  "version": "0.3.0",
-  "description": "Infinite chess puzzles inside chess.com's own puzzle page.",
+  "version": "0.7.0",
+  "description": "Infinite chess puzzles and game review inside chess.com's own pages.",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "host_permissions": [
+    "https://*.modal.run/*"
+  ],
   "content_scripts": [
     {
       "matches": [
@@ -13,6 +19,36 @@
       ],
       "run_at": "document_start",
       "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.chess.com/game/*",
+        "https://www.chess.com/live/game/*"
+      ],
+      "js": [
+        "reviewgate.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.chess.com/analysis/*"
+      ],
+      "js": [
+        "reviewframe.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.chess.com/analysis/*"
+      ],
+      "js": [
+        "reviewrelay.js"
+      ],
+      "run_at": "document_start"
     }
   ],
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArvOT0UOWyRbQurGt6ib9Qx82xbprPNceqP+IIjpKUzKAaYkY8dUS664Ln+jinRI+p36ZAoZ0t4n1UBobbr0S86SfL3yBWOOstnTbm1+7ZcUdzSrjnqH8bqGk7eKQjkwHfmAlxRRnFN4UB00bs2BuFk/Py9ULKZzg+1B3rkCJta52KAwfJQoy9FAvp/txW4xAg//5x39YzZKIfgTRddra3Ioregk4B8NLl6THffPwhQ9nPZjFabC2h5Jrt8XBGWoe3XPjgcOayTIlUXwShaZvCqyCYi3X6Y69ybYqUrhFANkgGbdukOa7brXbDCzdbflsuqEAhpj+u/Mp+rLwMgM9qwIDAQAB"

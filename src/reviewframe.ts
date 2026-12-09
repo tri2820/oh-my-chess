@@ -374,7 +374,7 @@ class ReviewSocket extends EventTarget {
     const started = Date.now();
     this.timer = setInterval(() => {
       if (this.readyState !== SOCKET_OPEN) return;
-      const progress = Math.min(0.9, (Date.now() - started) / 40_000);
+      const progress = Math.min(0.95, 1 - Math.exp(-(Date.now() - started) / 18_000));
       this.message(progressFrame(progress));
     }, 1000);
 

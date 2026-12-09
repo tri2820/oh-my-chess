@@ -10,18 +10,24 @@ declare namespace chrome {
       message?: string;
     }
 
+    interface Port {
+      readonly name: string;
+      postMessage(message: unknown): void;
+      disconnect(): void;
+      readonly onMessage: {
+        addListener(listener: (message: unknown, port: Port) => void): void;
+      };
+      readonly onDisconnect: {
+        addListener(listener: (port: Port) => void): void;
+      };
+    }
+
     const lastError: LastError | undefined;
 
-    function sendMessage(message: unknown, callback: (response: unknown) => void): void;
+    function connect(connectInfo?: { name?: string }): Port;
 
-    const onMessage: {
-      addListener(
-        listener: (
-          message: unknown,
-          sender: MessageSender,
-          respond: (response: unknown) => void,
-        ) => boolean | void,
-      ): void;
+    const onConnect: {
+      addListener(listener: (port: Port) => void): void;
     };
   }
 }

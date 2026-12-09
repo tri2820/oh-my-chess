@@ -1,5 +1,5 @@
 /**
- * Runs in the page itself (world: MAIN) on chess.com/game/*.
+ * Runs in the page itself (world: MAIN) across chess.com (including /play/online SPA transitions to /game/*).
  *
  * Their Game Review click handler asks GET /callback/analysis/user/allowed and
  * stays on the game page with an upgrade dialog when the server says the quota

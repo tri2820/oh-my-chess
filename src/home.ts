@@ -6,8 +6,10 @@
  * same tag, same classes, and only the branch that holds the title is kept.
  * The title is then swapped and one line is added under it.
  *
- * The card is located by size inside a row of cards, so the "Play Online" nav
- * link (same words) is not mistaken for the dashboard card.
+ * The card is the first ancestor of the Play Online title that also holds a
+ * button, which is the real card and not the row that contains several of them.
+ * Its placement styles are reset after cloning, so the copy flows as a normal
+ * item instead of landing on top of the original.
  */
 
 const TITLE = "Oh My Chess";
@@ -15,13 +17,7 @@ const LINE = "Enjoy chess & more!";
 const ANCHOR = "Play Online";
 const MARK = "home-card";
 
-/** The dashboard cards are all wider and taller than this. */
-const CARD_MIN_WIDTH = 240;
-const CARD_MIN_HEIGHT = 240;
-/** A row of dashboard cards; a header row never has this many. */
-const ROW_MIN_CARDS = 3;
-
-function titleNodes(text: string): HTMLElement[] {
+function textNodes(text: string): HTMLElement[] {
   const found: HTMLElement[] = [];
   const nodes = document.querySelectorAll<HTMLElement>("h1, h2, h3, h4, p, span, div, a");
   for (const node of nodes) {
@@ -32,20 +28,16 @@ function titleNodes(text: string): HTMLElement[] {
   return found;
 }
 
-/** The card is the element whose siblings in the row are other cards. */
-function cardOf(title: HTMLElement): HTMLElement | null {
+/** The card is the nearest ancestor of the title that also holds a button. */
+function cardAround(title: HTMLElement): HTMLElement | null {
   for (
     let element: HTMLElement | null = title.parentElement;
     element && element !== document.body;
     element = element.parentElement
   ) {
-    const row = element.parentElement;
-    if (!row) return null;
-    const cards = [...row.children].filter((child) => {
-      const rect = child.getBoundingClientRect();
-      return rect.width >= CARD_MIN_WIDTH && rect.height >= CARD_MIN_HEIGHT;
-    });
-    if (cards.length >= ROW_MIN_CARDS && cards.includes(element)) return element;
+    if (!element.querySelector("button")) continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.height >= 200) return element;
   }
   return null;
 }
@@ -90,6 +82,13 @@ function buildCard(card: HTMLElement, title: HTMLElement): HTMLElement {
     element.removeAttribute("id");
   }
 
+  // Keep the card look, drop any placement that would put it on the original.
+  clone.style.gridArea = "auto";
+  clone.style.gridColumn = "auto";
+  clone.style.gridRow = "auto";
+  clone.style.position = "static";
+  clone.style.transform = "none";
+
   const line = document.createElement("p");
   line.textContent = LINE;
   line.style.cssText =
@@ -102,8 +101,8 @@ function buildCard(card: HTMLElement, title: HTMLElement): HTMLElement {
 function mount(): void {
   if (document.querySelector(`[data-omc="${MARK}"]`)) return;
 
-  for (const title of titleNodes(ANCHOR)) {
-    const card = cardOf(title);
+  for (const title of textNodes(ANCHOR)) {
+    const card = cardAround(title);
     if (!card) continue;
     card.parentElement?.insertBefore(buildCard(card, title), card);
     return;

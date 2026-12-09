@@ -116,6 +116,94 @@ function installConfigPatch(): void {
 installConfigPatch();
 
 /* ---------------------------------------------------------------- *
+ * the account flag their upgrade prompts read
+ * ---------------------------------------------------------------- */
+
+/**
+ * Both review panels decide whether to sell instead of show with
+ * `!user.isDiamond`: `iW(e)` in the review bundle and `Vm(e)` in the shared
+ * bundle gate the takeaways, and `let r = !window.context.user?.isDiamond` in
+ * tab-review gates the Advanced Stats card. When a takeaway counts as
+ * paywalled, `JQt` drops the normal actions and returns only
+ * `UpgradeModalAdvancedStats`, which is the upgrade button that sits at the end
+ * of the review. The document behind those panels is ours and has nothing to
+ * sell, so the flag is cleared and their own components render it.
+ */
+function allowReviewAccount(value: unknown): unknown {
+  if (!value || typeof value !== "object") return value;
+  const user = value as Record<string, unknown>;
+
+  try {
+    Object.defineProperty(user, "isDiamond", {
+      configurable: true,
+      enumerable: true,
+      get: () => true,
+      set: () => {},
+    });
+  } catch {
+    try {
+      user.isDiamond = true;
+    } catch {
+      // A frozen user object is their call; the review still runs.
+    }
+  }
+  return user;
+}
+
+function installAccountPatch(): void {
+  const host = globalThis as unknown as Record<string, unknown> & {
+    context?: Record<string, unknown>;
+  };
+
+  const patchContext = (value: unknown): unknown => {
+    if (!value || typeof value !== "object") return value;
+    const next = value as Record<string, unknown>;
+    let user = next.user;
+
+    try {
+      Object.defineProperty(next, "user", {
+        configurable: true,
+        enumerable: true,
+        get: () => user,
+        set: (incoming) => {
+          user = allowReviewAccount(incoming);
+        },
+      });
+    } catch {
+      try {
+        next.user = allowReviewAccount(user);
+      } catch {
+        // A frozen context object is their call; the rest of the page works.
+      }
+    }
+
+    user = allowReviewAccount(user);
+    return next;
+  };
+
+  let context = patchContext(host.context);
+
+  try {
+    Object.defineProperty(host, "context", {
+      configurable: true,
+      enumerable: true,
+      get: () => context,
+      set: (value) => {
+        context = patchContext(value) as Record<string, unknown>;
+      },
+    });
+  } catch {
+    try {
+      host.context = context as Record<string, unknown>;
+    } catch {
+      // A frozen window is their call; the rest of the page still works.
+    }
+  }
+}
+
+installAccountPatch();
+
+/* ---------------------------------------------------------------- *
  * /all: let their client clear the limit latch, without their server
  * ---------------------------------------------------------------- */
 

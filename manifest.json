@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Oh My Chess",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Infinite chess puzzles and game review inside chess.com's own pages.",
   "background": {
     "service_worker": "background.js"

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Oh My Chess",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "description": "Infinite chess puzzles and game review inside chess.com's own pages.",
   "background": {
     "service_worker": "background.js"
@@ -10,6 +10,16 @@
     "https://*.modal.run/*"
   ],
   "content_scripts": [
+    {
+      "matches": [
+        "https://www.chess.com/home*",
+        "https://www.chess.com/*/home*"
+      ],
+      "js": [
+        "home.js"
+      ],
+      "run_at": "document_idle"
+    },
     {
       "matches": [
         "https://www.chess.com/puzzles*",

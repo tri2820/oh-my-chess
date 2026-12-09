@@ -42,6 +42,7 @@ for (const [entry, name] of [
   ["src/reviewgate.ts", "reviewgate.js"],
   ["src/reviewframe.ts", "reviewframe.js"],
   ["src/reviewrelay.ts", "reviewrelay.js"],
+  ["src/home.ts", "home.js"],
 ] as const) {
   await Bun.build({
     entrypoints: [entry],

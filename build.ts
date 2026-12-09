@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const OUT = "dist";
 
-/** The review service URL and token live in .env, never in the source. */
+/** The review service URL lives in .env and defaults to the public deployment. */
 function env() {
   const out: Record<string, string> = {};
   try {
@@ -27,10 +27,6 @@ const define = {
   ),
   "process.env.OMC_REVIEW_TOKEN": JSON.stringify(vars.OMC_REVIEW_TOKEN ?? ""),
 };
-
-if (!vars.OMC_REVIEW_TOKEN) {
-  console.warn("warning: OMC_REVIEW_TOKEN is not set in .env, reviews will be rejected");
-}
 
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });

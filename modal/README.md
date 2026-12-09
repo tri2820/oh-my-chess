@@ -5,7 +5,6 @@ built from our own Stockfish analysis.
 
 ```
 POST https://tri2820--omc-review-api.us-east.modal.run/
-authorization: Bearer $OMC_REVIEW_TOKEN
 content-type: application/json
 
 { "pgn": "...", "depth": 14 }
@@ -32,7 +31,9 @@ Answer:
 serialised with the descriptors from chess.com's bundle. The extension uses
 `frameBytes` because their live review arrives as protobuf over a socket.
 
-`GET /health` answers without a token. Unauthenticated POSTs are 401.
+`GET /health` answers with the current limits. The endpoint is public: 6 reviews
+an hour per address and 500 a day in total, counted only when the cache misses,
+so a cached answer is never refused. Over a limit the POST answers 429.
 
 ## How it works
 
@@ -59,7 +60,6 @@ python3 modal/test_classify.py  # label thresholds
 ## Deploy
 
 ```
-modal secret create omc-review-auth OMC_REVIEW_TOKEN=<token>
 MODAL_IMAGE_BUILDER_VERSION=2025.06 modal deploy modal/review.py
 ```
 

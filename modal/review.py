@@ -1,19 +1,24 @@
 """Oh My Chess review service on Modal.
 
-POST a PGN with a bearer token, get back the review document chess.com's own
-review page renders. Their page asks for that document as proto3 JSON, so we
-build it from our Stockfish analysis and hand it over.
+POST a PGN, get the review document chess.com's own review page renders. Their
+page asks for that document as proto3 JSON, so we build it from our Stockfish
+analysis and hand it over.
 
-    modal secret create omc-review-auth OMC_REVIEW_TOKEN=<token>
+The endpoint is public so anyone using the repo gets working reviews, and the
+spend is bounded with two counters kept in a Modal Dict: a per-address hourly
+limit and a global daily limit that only counts cache misses, since a cache hit
+runs no Stockfish.
+
     modal deploy modal/review.py
-    curl -X POST <url> -H "authorization: Bearer <token>" \
-        -H 'content-type: application/json' -d '{"pgn": "..."}'
+    curl -X POST <url> -H 'content-type: application/json' -d '{"pgn": "..."}'
+
+To point the extension at a deployment of your own, set `OMC_REVIEW_URL` in
+the project's `.env` before `bun run build`.
 """
 
 import base64
 import hashlib
 import io
-import os
 
 import modal
 
@@ -28,9 +33,27 @@ image = (
 )
 
 cache = modal.Dict.from_name("omc-review-cache", create_if_missing=True)
+rate = modal.Dict.from_name("omc-review-rate", create_if_missing=True)
 
 # Bump when the classifier or the document changes, so cached reviews are not reused.
 VERSION = 9
+
+# A 130-ply review is about 1.4 cents, so both counters keep the worst case near
+# 7 dollars a day.
+IP_PER_HOUR = 6
+REVIEWS_PER_DAY = 500
+
+
+def take(key: str, bucket: str, limit: int) -> bool:
+    """Count one use in `bucket`, refusing past `limit`. One dict key per caller."""
+    state = rate.get(key) or {}
+    if state.get("bucket") != bucket:
+        state = {"bucket": bucket, "count": 0}
+    if state["count"] >= limit:
+        return False
+    state["count"] += 1
+    rate.put(key, state)
+    return True
 
 
 @app.function(image=image, memory=1024, timeout=300, max_containers=120)
@@ -76,7 +99,7 @@ def analyse_position(fen: str, depth: int) -> dict:
     return out
 
 
-def run_review(body: dict) -> dict:
+def run_review(body: dict, admit=None) -> dict:
     import chess.pgn
 
     from build import build_result
@@ -100,6 +123,11 @@ def run_review(body: dict) -> dict:
         hit["cached"] = True
         return hit
 
+    if admit is not None:
+        refusal = admit()
+        if refusal:
+            return {"error": refusal}
+
     board = game.board()
     fens = [board.fen()]
     for move in moves:
@@ -118,11 +146,12 @@ def run_review(body: dict) -> dict:
     image=image,
     memory=2048,
     timeout=900,
-    secrets=[modal.Secret.from_name("omc-review-auth")],
 )
 @modal.asgi_app()
 def api():
-    from fastapi import FastAPI, Header, HTTPException
+    from datetime import datetime, timezone
+
+    from fastapi import FastAPI, HTTPException, Request
     from fastapi.middleware.cors import CORSMiddleware
 
     web = FastAPI()
@@ -135,13 +164,33 @@ def api():
 
     @web.get("/health")
     def health():
-        return {"ok": True, "service": "omc-review"}
+        return {
+            "ok": True,
+            "service": "omc-review",
+            "version": VERSION,
+            "limits": {"ipPerHour": IP_PER_HOUR, "perDay": REVIEWS_PER_DAY},
+        }
 
     @web.post("/")
-    def post(body: dict, authorization: str | None = Header(default=None)):
-        expected = os.environ.get("OMC_REVIEW_TOKEN", "")
-        if not expected or authorization != f"Bearer {expected}":
-            raise HTTPException(status_code=401, detail="bad token")
-        return run_review(body)
+    def post(body: dict, request: Request):
+        # Modal sets the connection's client address in the ASGI scope and strips
+        # any X-Forwarded-For the caller wrote, so this cannot be spoofed.
+        address = request.client.host if request.client else "unknown"
+        now = datetime.now(timezone.utc)
+
+        def admit() -> str | None:
+            if not take(f"ip:{address}", now.strftime("%Y-%m-%dT%H"), IP_PER_HOUR):
+                return "too many reviews from this address, try again later"
+            if not take("global", now.strftime("%Y-%m-%d"), REVIEWS_PER_DAY):
+                return "the public review service is at its daily limit, try again tomorrow"
+            return None
+
+        result = run_review(body, admit)
+        if result.get("error") in {
+            "too many reviews from this address, try again later",
+            "the public review service is at its daily limit, try again tomorrow",
+        }:
+            raise HTTPException(status_code=429, detail=result["error"])
+        return result
 
     return web

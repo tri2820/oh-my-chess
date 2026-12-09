@@ -7,10 +7,16 @@ Unlimited puzzles and Game Review inside chess.com's own UI.
 
 ## Install
 
-1. Open `chrome://extensions` and turn on Developer mode.
-2. Click **Load unpacked** and pick `dist/`.
+1. Run `bun install && bun run build` to write `dist/`.
+2. Open `chrome://extensions` and turn on Developer mode.
+3. Click **Load unpacked** and pick `dist/`.
+
+The build calls the public review service at `tri2820--omc-review-api.us-east.modal.run`
+with no token, so Game Review works out of the box. It allows 6 reviews an hour
+per address and 500 a day in total.
 
 ## Build from source
 
-1. Deploy `modal/review.py` on Modal (see `modal/README.md`) and create `.env` with `OMC_REVIEW_URL` and `OMC_REVIEW_TOKEN`.
-2. Run `bun install && bun run build` to write `dist/`.
+1. `bun install && bun run build` writes `dist/`.
+2. To run reviews on your own Modal app, deploy `modal/review.py` (see
+   `modal/README.md`) and set `OMC_REVIEW_URL` in `.env` before building.

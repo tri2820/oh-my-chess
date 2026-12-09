@@ -1,6 +1,8 @@
 /**
- * Service worker. Holds the review service token, which must not be reachable
- * from the chess.com page, and is not subject to the page's CORS rules.
+ * Service worker. Calls the review service from the extension, so the page's
+ * CORS rules do not apply, and keeps the request out of chess.com's own
+ * `fetch`. The endpoint is public; `OMC_REVIEW_TOKEN` is only sent when a build
+ * was pointed at a deployment that asks for one.
  *
  * Uses a long-lived Port with 15s ping/pong messages so Chrome MV3 never kills
  * the service worker mid-fetch during a >30s Modal cold start.
@@ -56,13 +58,13 @@ async function review(
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (REVIEW_TOKEN) headers.authorization = `Bearer ${REVIEW_TOKEN}`;
+
     const response = await fetch(REVIEW_URL, {
       method: "POST",
       signal: controller.signal,
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${REVIEW_TOKEN}`,
-      },
+      headers,
       body: JSON.stringify({ pgn }),
     });
     const body = await response.json().catch(() => null);

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="board-clip">
+      <rect x="12" y="12" width="488" height="488" rx="48" />
+    </clipPath>
+  </defs>
+
+  <rect x="0" y="0" width="512" height="512" rx="60" fill="#2b2a27" />
+
+  <g clip-path="url(#board-clip)">
+    <rect x="12" y="12" width="488" height="488" fill="#ebecd0" />
+
+    <rect x="134" y="12" width="122" height="122" fill="#739552" />
+    <rect x="378" y="12" width="122" height="122" fill="#739552" />
+    <rect x="12" y="134" width="122" height="122" fill="#739552" />
+    <rect x="256" y="134" width="122" height="122" fill="#739552" />
+    <rect x="134" y="256" width="122" height="122" fill="#739552" />
+    <rect x="378" y="256" width="122" height="122" fill="#739552" />
+    <rect x="12" y="378" width="122" height="122" fill="#739552" />
+    <rect x="256" y="378" width="122" height="122" fill="#739552" />
+  </g>
+
+  <text
+    x="256"
+    y="256"
+    text-anchor="middle"
+    dominant-baseline="central"
+    font-family="Arial Black, Arial, Helvetica, sans-serif"
+    font-size="300"
+    font-weight="900"
+    fill="#f4f5e3"
+    stroke="#3f5b2a"
+    stroke-width="14"
+    paint-order="stroke"
+  >O</text>
+</svg>

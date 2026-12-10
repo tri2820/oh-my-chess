@@ -56,6 +56,7 @@ for (const [entry, name] of [
 }
 
 await cp("manifest.json", `${OUT}/manifest.json`);
+await cp("icons", `${OUT}/icons`, { recursive: true });
 
 await rm("oh-my-chess.zip", { force: true });
 const zip = Bun.spawn(["zip", "-qr", "oh-my-chess.zip", "dist"], { stdout: "inherit" });
